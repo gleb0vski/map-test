@@ -1,0 +1,553 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>Интерактивная карта тура | Врата Кавказа</title>
+    <!-- Leaflet CSS -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <!-- Leaflet JS -->
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <style>
+        /* Базовые стили темы */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        .leaflet-container .leaflet-control-attribution {
+            display: none;
+        }
+
+        body {
+            font-family: 'Circe', 'Segoe UI', sans-serif;
+            background: #e9eef3;
+            padding: 24px 20px;
+            color: #121212;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        /* Шапка тура в стиле темы */
+        .tour-header {
+            background: linear-gradient(135deg, #1a472a 0%, #0e2a1a 100%);
+            border-radius: 28px;
+            padding: 24px 32px;
+            margin-bottom: 24px;
+            color: white;
+            box-shadow: 0 8px 20px rgba(0,0,0,0.2);
+        }
+
+        .tour-header h1 {
+            font-size: 1.9rem;
+            letter-spacing: -0.5px;
+            margin-bottom: 8px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            flex-wrap: wrap;
+            font-weight: bold;
+        }
+
+        .tour-header h1 span {
+            background: rgba(255,215,0,0.2);
+            padding: 4px 12px;
+            border-radius: 40px;
+            font-size: 0.9rem;
+            font-weight: normal;
+        }
+
+        .tour-meta {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 20px;
+            margin-top: 16px;
+            font-size: 0.9rem;
+            opacity: 0.9;
+        }
+
+        .tour-meta div {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        /* Карта */
+        .map-wrapper {
+            background: #fff;
+            border-radius: 28px;
+            box-shadow: 0 12px 28px rgba(0,0,0,0.1);
+            overflow: hidden;
+            margin-bottom: 24px;
+            border: 1px solid rgba(0,0,0,0.08);
+        }
+
+        #tourMap {
+            height: 600px;
+            width: 100%;
+            background: #c8e0e0;
+        }
+
+        /* Панель управления днями */
+        .days-panel {
+            background: white;
+            border-radius: 24px;
+            padding: 20px;
+            margin-bottom: 24px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.05);
+        }
+
+        .days-buttons {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+            margin-bottom: 20px;
+            border-bottom: 1px solid #e2e8f0;
+            padding-bottom: 16px;
+        }
+
+        .day-btn {
+            background: #f1f5f9;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 40px;
+            font-weight: 600;
+            font-size: 0.9rem;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            color: #1e293b;
+            font-family: 'Circe', sans-serif;
+        }
+
+        .day-btn.active {
+            background: #10731d;
+            color: white;
+            box-shadow: 0 2px 8px rgba(16,115,29,0.3);
+        }
+
+        .day-btn:hover:not(.active) {
+            background: #e2e8f0;
+            transform: translateY(-1px);
+        }
+
+        .btn-all {
+            background: #334155;
+            color: white;
+        }
+
+        .btn-all.active {
+            background: #0f172a;
+        }
+
+        /* Легенда */
+        .legend {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 20px;
+            margin-top: 16px;
+            font-size: 0.75rem;
+            color: #475569;
+        }
+
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .legend-color {
+            width: 24px;
+            height: 4px;
+            border-radius: 2px;
+        }
+
+        .legend-marker {
+            width: 24px;
+            text-align: center;
+            font-size: 1rem;
+        }
+
+        /* Инфо-блоки */
+        .info-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 16px;
+            margin-top: 16px;
+        }
+
+        .info-card {
+            background: white;
+            border-radius: 20px;
+            padding: 16px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.04);
+            border-left: 4px solid #10731d;
+        }
+
+        .info-card h4 {
+            color: #0f3c8d;
+            margin-bottom: 12px;
+            font-size: 1rem;
+            font-weight: bold;
+        }
+
+        .info-card p {
+            color: #334155;
+            font-size: 0.85rem;
+            line-height: 1.4;
+        }
+
+        footer {
+            text-align: center;
+            margin-top: 32px;
+            font-size: 0.75rem;
+            color: #5b6e8c;
+        }
+
+        /* Стили для попапов */
+        .custom-popup {
+            min-width: 260px;
+            max-width: 320px;
+            font-family: 'Circe', sans-serif;
+        }
+
+        .custom-popup h4 {
+            color: #0f3c8d;
+            font-size: 1.1rem;
+            margin-bottom: 8px;
+            border-bottom: 2px solid #e87535;
+            display: inline-block;
+            padding-bottom: 4px;
+        }
+
+        .custom-popup .popup-img {
+            width: 100%;
+            height: 160px;
+            object-fit: cover;
+            border-radius: 12px;
+            margin: 10px 0;
+            cursor: pointer;
+        }
+
+        .custom-popup .popup-desc {
+            font-size: 0.85rem;
+            color: #475569;
+            line-height: 1.4;
+            margin: 8px 0;
+        }
+
+        .custom-popup .popup-meta {
+            font-size: 0.75rem;
+            color: #e87535;
+            margin-top: 8px;
+            padding-top: 8px;
+            border-top: 1px solid #e2e8f0;
+        }
+
+        /* Стили для кастомных маркеров с иконками */
+        .custom-marker-icon {
+            background: transparent;
+            border: none;
+        }
+        
+        .marker-content {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            cursor: pointer;
+        }
+        
+        .marker-icon {
+            width: 36px;
+            height: 36px;
+            background: white;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 20px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.2);
+            border: 2px solid;
+            transition: transform 0.2s;
+        }
+        
+        .marker-icon:hover {
+            transform: scale(1.1);
+        }
+        
+        .marker-label {
+            font-size: 11px;
+            font-weight: bold;
+            background: rgba(0,0,0,0.7);
+            color: white;
+            padding: 2px 6px;
+            border-radius: 12px;
+            margin-top: 4px;
+            white-space: nowrap;
+            max-width: 120px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            pointer-events: none;
+        }
+
+        @media (max-width: 768px) {
+            .marker-icon {
+                width: 28px;
+                height: 28px;
+                font-size: 14px;
+            }
+            .marker-label {
+                font-size: 9px;
+                max-width: 80px;
+            }
+            .day-btn {
+                padding: 6px 12px;
+                font-size: 0.75rem;
+            }
+        }
+    </style>
+</head>
+<body>
+<div class="container">
+    <!-- Шапка тура -->
+    <div class="tour-header">
+        <h1>
+            🏔️ Врата Кавказа
+            <span>6 дней / 5 ночей</span>
+        </h1>
+        <p style="margin-top: 8px; opacity: 0.9;">Прикоснуться к вратам Кавказа и застыть во времени — от древних мегалитов до пика Закан</p>
+        <div class="tour-meta">
+            <div>👥 4–12 человек</div>
+            <div>🥾 Сложность 4/10</div>
+            <div>🏕️ Проживание: турбаза с удобствами + СПА</div>
+            <div>📅 Даты: 14-19 апр / 9-14 июн 2026</div>
+        </div>
+    </div>
+
+    <!-- Карта -->
+    <div class="map-wrapper">
+        <div id="tourMap"></div>
+    </div>
+
+    <!-- Панель навигации -->
+    <div class="days-panel">
+        <div class="days-buttons" id="dayButtons">
+            <button class="day-btn btn-all active" data-day="all">🗺️ Весь маршрут</button>
+            <button class="day-btn" data-day="1">🥾 День 1 · Шапка & Мегалиты</button>
+            <button class="day-btn" data-day="2">💧 День 2 · Никитинские водопады</button>
+            <button class="day-btn" data-day="3">⛰️ День 3 · Ахмет & Ласточкино</button>
+            <button class="day-btn" data-day="4">♨️ День 4 · Релакс / СПА</button>
+            <button class="day-btn" data-day="5">🗻 День 5 · Пик Закан (Дамхурц)</button>
+            <button class="day-btn" data-day="6">⛪ День 6 · Храм & Возвращение</button>
+        </div>
+        <div class="legend">
+            <div class="legend-item"><span class="legend-marker">📍</span> Маркеры точек</div>
+            <div class="legend-item"><span class="legend-color" style="background: #e74c3c;"></span> День 1</div>
+            <div class="legend-item"><span class="legend-color" style="background: #3498db;"></span> День 2</div>
+            <div class="legend-item"><span class="legend-color" style="background: #2ecc71;"></span> День 3</div>
+            <div class="legend-item"><span class="legend-color" style="background: #f1c40f;"></span> День 4</div>
+            <div class="legend-item"><span class="legend-color" style="background: #9b59b6;"></span> День 5</div>
+            <div class="legend-item"><span class="legend-color" style="background: #e67e22;"></span> День 6</div>
+        </div>
+    </div>
+
+    <!-- Инфо-блоки -->
+    <div class="info-grid">
+        <div class="info-card"><h4>📍 Важные точки</h4><p>Перевал Гумбаши (2050 м), пик Закан (набор 750 м), 40-метровый Большой Никитинский водопад.</p></div>
+        <div class="info-card"><h4>📋 Паспортный режим</h4><p>День 5 — погранзона (Дамхурц, Закан). Обязательно взять оригинал паспорта РФ.</p></div>
+        <div class="info-card"><h4>♨️ СПА на базе</h4><p>Джакузи с минеральной водой, купель, кедровая бочка, гидромассаж.</p></div>
+        <div class="info-card"><h4>🌄 Лучшие кадры</h4><p>Рассвет на горе Шапка, закат у Ласточкиного гнезда, панорама Эльбруса с Гумбаши.</p></div>
+    </div>
+    <footer>📌 Кликните по маркеру — фото и детали места. Цветные линии — маршруты по дням.</footer>
+</div>
+
+<script>
+    // ---------- ДАННЫЕ ТУРА С МАРКЕРАМИ И ФОТО ----------
+    const tourPoints = [
+        // ДЕНЬ 1 (красный)
+        { day: 1, name: "Пятигорск", lat: 44.034, lng: 43.059, type: "start", time: "07:00", icon: "🚩", desc: "Сбор группы, выезд в сторону Карачаевска.", img: "https://images.unsplash.com/photo-1587127330313-1b4f8f3d2b4c?w=400&h=200&fit=crop" },
+        { day: 1, name: "Перевал Гумбаши", lat: 43.70, lng: 41.90, type: "viewpoint", time: "09:30", icon: "🏔️", desc: "Высота 2050 м — вид на Эльбрус.", height: "2050 м", img: "https://images.unsplash.com/photo-1587925358603-c2eea5305bbc?w=400&h=200&fit=crop" },
+        { day: 1, name: "Зеленчукская", lat: 43.86, lng: 41.59, type: "food", time: "12:00", icon: "🍽️", desc: "Обед в национальном кафе.", img: "https://images.unsplash.com/photo-1555939594-58d7cb561ad1?w=400&h=200&fit=crop" },
+        { day: 1, name: "Турбаза Псебай", lat: 44.11, lng: 41.07, type: "base", time: "15:00", icon: "🏠", desc: "Заселение, чек-ин.", img: "https://images.unsplash.com/photo-1542718610-a1d656d1884c?w=400&h=200&fit=crop" },
+        { day: 1, name: "Гора Шапка", lat: 44.12, lng: 41.08, type: "trekking", time: "16:00", icon: "🥾", desc: "Мегалиты, Каменный лес, вид 360°.", img: "https://images.unsplash.com/photo-1551632811-561732d1e306?w=400&h=200&fit=crop" },
+        
+        // ДЕНЬ 2 (синий)
+        { day: 2, name: "Никитинские водопады", lat: 44.05, lng: 41.02, type: "waterfall", icon: "💧", desc: "Большой водопад 40 м, Малый каскад.", img: "https://images.unsplash.com/photo-1432405972618-c60b0225b8f9?w=400&h=200&fit=crop" },
+        { day: 2, name: "Соленые скалы", lat: 44.03, lng: 41.01, type: "waterfall", icon: "🏞️", desc: "Красноватые скалы, Грот, река пробила скалу.", img: "https://images.unsplash.com/photo-1506905925346-21bda4d32df4?w=400&h=200&fit=crop" },
+        { day: 2, name: "База Псебай", lat: 44.11, lng: 41.07, type: "base", icon: "🏠", desc: "Ужин, вечерний спа-комплекс.", img: "https://images.unsplash.com/photo-1542718610-a1d656d1884c?w=400&h=200&fit=crop" },
+        
+        // ДЕНЬ 3 (зеленый)
+        { day: 3, name: "Ласточкино гнездо", lat: 44.145, lng: 41.115, type: "viewpoint", icon: "👁️", desc: "Смотровая над обрывом, скальные карнизы.", img: "https://images.unsplash.com/photo-1572261234441-1f6c0ebcd84e?w=400&h=200&fit=crop" },
+        { day: 3, name: "Гора Ахмет", lat: 44.15, lng: 41.12, type: "peak", icon: "⛰️", desc: "Вершина, набор 300 м. Панорама Кавказского заповедника.", img: "https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?w=400&h=200&fit=crop" },
+        { day: 3, name: "База Псебай", lat: 44.11, lng: 41.07, type: "base", icon: "🏠", desc: "Возвращение, ужин, спа.", img: "https://images.unsplash.com/photo-1542718610-a1d656d1884c?w=400&h=200&fit=crop" },
+        
+        // ДЕНЬ 4 (желтый)
+        { day: 4, name: "СПА-комплекс", lat: 44.11, lng: 41.07, type: "spa", icon: "♨️", desc: "Джакузи с горячей минералкой, купель, бассейн.", img: "https://images.unsplash.com/photo-1544161515-4ab6ce6db874?w=400&h=200&fit=crop" },
+        { day: 4, name: "Хребет Герпегем", lat: 44.09, lng: 41.05, type: "trekking", icon: "🐎", desc: "Для активных: подъем на хребет, виды на долину.", optional: true, img: "https://images.unsplash.com/photo-1506905925346-21bda4d32df4?w=400&h=200&fit=crop" },
+        
+        // ДЕНЬ 5 (фиолетовый)
+        { day: 5, name: "Курджиново", lat: 43.70, lng: 41.60, type: "stop", icon: "🌲", desc: "Поселок, далее гравийная дорога.", img: "https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?w=400&h=200&fit=crop" },
+        { day: 5, name: "Дамхурц", lat: 43.55, lng: 41.25, type: "base", icon: "🏕️", desc: "Атмосферное место в хвойном лесу.", img: "https://images.unsplash.com/photo-1551632811-561732d1e306?w=400&h=200&fit=crop" },
+        { day: 5, name: "Пик Закан", lat: 43.52, lng: 41.23, type: "peak", icon: "🗻", desc: "Набор 750 м. ⚠️ Погранзона: паспорт обязателен!", height: "750 м", img: "https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?w=400&h=200&fit=crop" },
+        { day: 5, name: "Возврат в Псебай", lat: 44.11, lng: 41.07, type: "base", icon: "🏠", desc: "Поздний ужин.", img: "https://images.unsplash.com/photo-1542718610-a1d656d1884c?w=400&h=200&fit=crop" },
+        
+        // ДЕНЬ 6 (оранжевый)
+        { day: 6, name: "Утренний СПА", lat: 44.11, lng: 41.07, type: "spa", time: "09:00", icon: "♨️", desc: "Кедровая бочка, массаж.", img: "https://images.unsplash.com/photo-1544161515-4ab6ce6db874?w=400&h=200&fit=crop" },
+        { day: 6, name: "Храм в Андрюках", lat: 44.06, lng: 41.09, type: "cultural", icon: "⛪", desc: "Воскресенско-Михайловский храм.", img: "https://images.unsplash.com/photo-1572261234441-1f6c0ebcd84e?w=400&h=200&fit=crop" },
+        { day: 6, name: "Пятигорск", lat: 44.034, lng: 43.059, type: "finish", time: "19:00", icon: "🏁", desc: "Завершение тура.", img: "https://images.unsplash.com/photo-1587127330313-1b4f8f3d2b4c?w=400&h=200&fit=crop" }
+    ];
+
+    // Цвета для каждого дня (рамка маркера и линия)
+    const dayColors = {
+        1: '#e74c3c',
+        2: '#3498db',
+        3: '#2ecc71',
+        4: '#f1c40f',
+        5: '#9b59b6',
+        6: '#e67e22'
+    };
+
+    // Инициализация карты
+    const map = L.map('tourMap').setView([44.05, 41.4], 8);
+    
+    L.tileLayer('https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png', {
+        attribution: '&copy; OpenStreetMap contributors, SRTM | Карта тура "Врата Кавказа"',
+        maxZoom: 17
+    }).addTo(map);
+
+    // Хранилище слоев
+    let markersLayer = L.layerGroup().addTo(map);
+    let routeLines = {};
+
+    // Функция создания кастомного маркера с иконкой и подписью
+    function createCustomMarker(point, dayColor) {
+        // Создаем HTML для маркера
+        const markerHtml = `
+            <div class="marker-content">
+                <div class="marker-icon" style="border-color: ${dayColor};">
+                    ${point.icon || '📍'}
+                </div>
+                <div class="marker-label">${point.name}</div>
+            </div>
+        `;
+        
+        const customIcon = L.divIcon({
+            className: 'custom-marker-icon',
+            html: markerHtml,
+            iconSize: [50, 50],
+            iconAnchor: [25, 45],
+            popupAnchor: [0, -40]
+        });
+        
+        return L.marker([point.lat, point.lng], { icon: customIcon });
+    }
+
+    // Функция создания попапа с фото
+    function createPopupContent(point) {
+        const defaultImg = 'https://images.unsplash.com/photo-1551632811-561732d1e306?w=400&h=200&fit=crop';
+        return `
+            <div class="custom-popup">
+                <h4>${point.icon || '📍'} ${point.name}</h4>
+                ${point.time ? `<p style="color:#e87535; margin:5px 0;">🕐 ${point.time}</p>` : ''}
+                ${point.height ? `<p style="color:#0f3c8d; margin:5px 0;">📐 Высота подъема: ${point.height}</p>` : ''}
+                <img class="popup-img" src="${point.img || defaultImg}" alt="${point.name}" onerror="this.src='${defaultImg}'">
+                <div class="popup-desc">${point.desc || ''}</div>
+                ${point.optional ? '<div class="popup-meta">✨ Опциональная активность</div>' : ''}
+                ${point.border_zone ? '<div class="popup-meta" style="color:#c0392b;">⚠️ Погранзона: нужен паспорт</div>' : ''}
+            </div>
+        `;
+    }
+
+    // Функция отрисовки маршрута для конкретного дня
+    function drawRouteForDay(day, color) {
+        const dayPoints = tourPoints.filter(p => p.day === day);
+        if (dayPoints.length < 2) return null;
+        
+        const coords = dayPoints.map(p => [p.lat, p.lng]);
+        return L.polyline(coords, {
+            color: color,
+            weight: 4,
+            opacity: 0.9,
+            smoothFactor: 1,
+            lineJoin: 'round',
+            lineCap: 'round'
+        });
+    }
+
+    // Функция отрисовки всех маршрутов
+    function drawAllRoutes() {
+        Object.values(routeLines).forEach(line => {
+            if (map.hasLayer(line)) map.removeLayer(line);
+        });
+        
+        routeLines = {};
+        
+        for (let day = 1; day <= 6; day++) {
+            const color = dayColors[day];
+            const line = drawRouteForDay(day, color);
+            if (line) {
+                routeLines[day] = line;
+                line.addTo(map);
+            }
+        }
+    }
+
+    // Функция отрисовки маркеров
+    function renderMarkers(selectedDay) {
+        markersLayer.clearLayers();
+        const filtered = selectedDay === 'all' ? tourPoints : tourPoints.filter(p => p.day === selectedDay);
+        
+        filtered.forEach(point => {
+            const dayColor = dayColors[point.day] || '#888';
+            const marker = createCustomMarker(point, dayColor);
+            marker.bindPopup(createPopupContent(point));
+            markersLayer.addLayer(marker);
+        });
+    }
+
+    // Функция обновления видимости линий
+    function updateRouteVisibility(selectedDay) {
+        for (let day = 1; day <= 6; day++) {
+            if (routeLines[day]) {
+                if (selectedDay === 'all' || selectedDay === day) {
+                    if (!map.hasLayer(routeLines[day])) routeLines[day].addTo(map);
+                } else {
+                    if (map.hasLayer(routeLines[day])) map.removeLayer(routeLines[day]);
+                }
+            }
+        }
+        
+        // Масштабирование к выбранным точкам
+        const pointsToShow = selectedDay === 'all' ? tourPoints : tourPoints.filter(p => p.day === selectedDay);
+        if (pointsToShow.length > 0) {
+            const bounds = L.latLngBounds(pointsToShow.map(p => [p.lat, p.lng]));
+            map.fitBounds(bounds, { padding: [60, 60] });
+        }
+    }
+
+    // Инициализация
+    drawAllRoutes();
+    let activeDay = 'all';
+    renderMarkers(activeDay);
+    updateRouteVisibility(activeDay);
+
+    // Обработчики кнопок
+    const buttons = document.querySelectorAll('.day-btn');
+    buttons.forEach(btn => {
+        btn.addEventListener('click', () => {
+            buttons.forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+            const dayVal = btn.getAttribute('data-day');
+            activeDay = dayVal === 'all' ? 'all' : parseInt(dayVal);
+            renderMarkers(activeDay);
+            updateRouteVisibility(activeDay);
+        });
+    });
+
+    console.log("Карта тура загружена. Маркеры с иконками и подписями, линии по дням разного цвета!");
+</script>
+</body>
+</html>
